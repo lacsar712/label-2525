@@ -1,0 +1,53 @@
+name: label-2525
+
+services:
+  # 1. Database Service
+  db:
+    image: mysql:8.0
+    container_name: label2525_db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wms_db
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3306:3306"
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Backend Service
+  backend:
+    build: ./backend
+    container_name: label2525_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: wms_db
+      SECRET_KEY: your_super_secret_key_change_in_production
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: always
+
+  # 3. Frontend Service
+  frontend:
+    build: ./frontend
+    container_name: label2525_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  db_data:
+
